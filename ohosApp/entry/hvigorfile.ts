@@ -8,7 +8,7 @@ const util: typeof import('util') = require('util');
 const path: typeof import('path') = require('path');
 const execFileAsync = util.promisify(childProcess.execFile);
 const projectRoot = path.resolve(__dirname, '..', '..');
-const gradleWrapper = path.resolve(projectRoot, 'gradlew.bat');
+const gradleWrapper = path.resolve(projectRoot, 'gradlew');
 
 function legadoNativeLibrariesPlugin(): HvigorPlugin {
   return {
@@ -27,18 +27,11 @@ function legadoNativeLibrariesPlugin(): HvigorPlugin {
           const gradleArgs =
             'stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain';
           const { stdout, stderr } = await execFileAsync(
-            'powershell.exe',
-            [
-              '-NoProfile',
-              '-ExecutionPolicy',
-              'Bypass',
-              '-Command',
-              `& '${gradleWrapper}' ${gradleArgs}`
-            ],
+            gradleWrapper,
+            gradleArgs.split(' '),
             {
               cwd: projectRoot,
               env: process.env,
-              windowsHide: true,
               maxBuffer: 16 * 1024 * 1024
             }
           );
