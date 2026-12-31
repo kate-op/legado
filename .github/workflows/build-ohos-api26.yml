@@ -77,13 +77,20 @@ jobs:
           while i < len(lines):
               m = re.search(r'"name":\s*"(ohos\.permission\.[A-Z_]+)"', lines[i])
               if m and m.group(1) in drop:
-                  start = i
-                  while start > 0 and lines[start].strip() != '{':
-                      start -= 1
+                  j = len(out) - 1
+                  while j >= 0 and (out[j].strip().startswith('//') or out[j].strip() == ''):
+                      j -= 1
+                  assert out[j].strip() == '{', 'unexpected permission block shape'
+                  del out[j:]
+                  depth = 1
                   end = i
-                  while end < len(lines) and lines[end].strip() not in ('}', '},'):
+                  while end < len(lines):
+                      code = lines[end].split('//')[0]
+                      depth += code.count('{') - code.count('}')
+                      if depth == 0:
+                          break
                       end += 1
-                  print('removed permission', m.group(1))
+                  print('removed permission', m.group(1), 'through line', end + 1)
                   i = end + 1
                   continue
               out.append(lines[i])
