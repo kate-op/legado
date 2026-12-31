@@ -107,17 +107,18 @@ jobs:
           cat "$HOS_SDK_HOME/default/sdk-pkg.json"
           which hvigorw || true
 
-      - name: Resolve Gradle dependencies
-        env:
-          DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+      - name: Patch CMP plugin for AGP9
         run: |
           chmod +x ./gradlew
-          # First configuration downloads the forked CMP plugin jar into ~/.gradle cache.
-          # It fails on the missing patched jar by design; ignore this bootstrap failure.
-          ./gradlew help -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain || true
-
-      - name: Patch CMP plugin for AGP9
-        run: bash scripts/patch-cmp-plugin-for-agp9.sh
+          # Download Gradle distribution (provides ASM jar used by the patch script)
+          ./gradlew --version
+          # Fetch CPF fork CMP plugin jar into the Gradle cache path expected by the script
+          FORK_VER="$(grep -E '^composeMultiplatform-ohos\s*=' gradle/libs.versions.toml | sed -E 's/.*"(.*)".*/\1/')"
+          CACHE_DIR="$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.compose/compose-gradle-plugin/$FORK_VER/bootstrap"
+          mkdir -p "$CACHE_DIR"
+          curl -fsSL -o "$CACHE_DIR/compose-gradle-plugin-$FORK_VER.jar" \
+            "https://maven.eazytec-cloud.com/nexus/repository/maven-public/org/jetbrains/compose/compose-gradle-plugin/$FORK_VER/compose-gradle-plugin-$FORK_VER.jar"
+          bash scripts/patch-cmp-plugin-for-agp9.sh
 
       - name: Stage KMP native libraries
         env:
