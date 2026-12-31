@@ -102,7 +102,11 @@ jobs:
           node-version: '24'
 
       - name: Install system deps
-        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxml2 jq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev jq libxml2t64 || \
+            sudo apt-get install -y libgl1-mesa-dev jq libxml2
+          ldconfig -p | grep libxml2.so.2
 
       - name: Cache Gradle and Kotlin/Native
         uses: actions/cache@v4
