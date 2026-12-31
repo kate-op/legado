@@ -25,8 +25,6 @@
     // 与本机 SDK 不符, 不要据此添加不存在的权限名 (会导致校验/安装失败)。
     "requestPermissions": [
       {
-      },
-      {
         "name": "ohos.permission.GET_NETWORK_INFO"
       },
       // 网络访问 (normal 级, system_grant 安装即授予), 与 Android 端
@@ -39,21 +37,17 @@
       // "从剪贴板粘贴" 经 PasteboardBridgeHandler 读系统剪贴板。
       // 拒绝授权时 PlatformCapabilities.getClipboardText 返回 null, 粘贴入口无内容。
       {
-      },
-      {
         "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
       },
       // 目录授权持久化 (fileShare.persistPermission/activatePermission, system_grant
       // 安装即授予; 本机 SDK PermissionDefinitions.json: availableLevel=normal,
       // provisionEnable=true): 2in1/平板上选书籍/备份目录后持久化临时授权, 重启后激活复用。
       // 仅具备 FolderAuthorization syscap 的设备实际执行 (ArkTS 侧 canIUse 检测)
-      {
       // 来电状态监听 (system_grant, normal 级; 本机 SDK PermissionDefinitions.json 中
       // availableLevel=normal, provisionEnable=true): 朗读中来电自动暂停、
       // 结束后继续 (对照 Android 的 READ_PHONE_STATE + LISTEN_CALL_STATE)。
       // @ohos.telephony.observer.d.ts 的 on('callStateChange') 本身未标 @permission,
       // 但取号码/需受限号码时报错需要它, 故按常规惯例申报 (安装即授予, 不弹窗)。
-      {
     ],
     "abilities": [
       {
