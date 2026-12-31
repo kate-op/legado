@@ -53,6 +53,8 @@ jobs:
             }
           );""")
           assert ("'" + 'power' + 'shell.exe' + "'") not in s, 'hvigorfile patch failed'
+          s = s.replace('-PrendererBackend=fusion-renderer --no-daemon',
+                        '-PrendererBackend=fusion-renderer -PohosBuildType=debug --no-daemon')
           p.write_text(s, encoding='utf-8')
 
           # 3) Lower memory ceiling to fit 16GB runner with concurrent K/N link + clang
@@ -141,7 +143,7 @@ jobs:
         env:
           DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
         run: |
-          ./gradlew stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain
+          ./gradlew stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer -PohosBuildType=debug --no-daemon --console=plain
 
       - name: Build HAP (API 26)
         env:
