@@ -1,0 +1,133 @@
+name: Build Legado OHOS API26
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply API 26 and Linux build patches
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          # 1) API 26 + remove missing signingConfig entry
+          p = pathlib.Path('ohosApp/build-profile.json5')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('"compatibleSdkVersion": "5.0.0(12)"', '"compatibleSdkVersion": "26.0.0"')
+          s = s.replace('"targetSdkVersion": "6.1.1(24)"', '"targetSdkVersion": "26.0.0"')
+          s = s.replace('"signingConfig": "default",', '')
+          p.write_text(s, encoding='utf-8')
+
+          # 2) Linux-compatible hvigorfile.ts (use ./gradlew instead of powershell + gradlew.bat)
+          p = pathlib.Path('ohosApp/entry/hvigorfile.ts')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace("const gradleWrapper = path.resolve(projectRoot, 'gradlew.bat');",
+                        "const gradleWrapper = path.resolve(projectRoot, 'gradlew');")
+          s = s.replace("""          const { stdout, stderr } = await execFileAsync(
+            'powershell.exe',
+            [
+              '-NoProfile',
+              '-ExecutionPolicy',
+              'Bypass',
+              '-Command',
+              `& '${gradleWrapper}' ${gradleArgs}`
+            ],
+            {
+              cwd: projectRoot,
+              env: process.env,
+              windowsHide: true,
+              maxBuffer: 16 * 1024 * 1024
+            }
+          );""",
+          """          const { stdout, stderr } = await execFileAsync(
+            gradleWrapper,
+            gradleArgs.split(' '),
+            {
+              cwd: projectRoot,
+              env: process.env,
+              maxBuffer: 16 * 1024 * 1024
+            }
+          );""")
+          assert ("'" + 'power' + 'shell.exe' + "'") not in s, 'hvigorfile patch failed'
+          p.write_text(s, encoding='utf-8')
+
+          # 3) Remove 4 restricted permissions that debug provisioning profile cannot grant
+          p = pathlib.Path('ohosApp/entry/src/main/module.json5')
+          lines = p.read_text(encoding='utf-8').splitlines()
+          drop = {
+            'ohos.permission.WRITE_IMAGEVIDEO',
+            'ohos.permission.READ_PASTEBOARD',
+            'ohos.permission.FILE_ACCESS_PERSIST',
+            'ohos.permission.GET_TELEPHONY_STATE',
+          }
+          out, i = [], 0
+          while i < len(lines):
+              m = re.search(r'"name":\s*"(ohos\.permission\.[A-Z_]+)"', lines[i])
+              if m and m.group(1) in drop:
+                  start = i
+                  while start > 0 and lines[start].strip() != '{':
+                      start -= 1
+                  end = i
+                  while end < len(lines) and lines[end].strip() not in ('}', '},'):
+                      end += 1
+                  print('removed permission', m.group(1))
+                  i = end + 1
+                  continue
+              out.append(lines[i])
+              i += 1
+          p.write_text('\n'.join(out) + '\n', encoding='utf-8')
+          print('Patches applied')
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev jq
+
+      - uses: ErBWs/setup-ohos@v2
+        with:
+          version: '26.0.1.450'
+          cache: true
+
+      - name: Verify SDK
+        run: |
+          echo "HOS_SDK_HOME=$HOS_SDK_HOME"
+          echo "OHOS_NDK_HOME=$OHOS_NDK_HOME"
+          cat "$HOS_SDK_HOME/default/sdk-pkg.json"
+          which hvigorw || true
+
+      - name: Stage KMP native libraries
+        env:
+          DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain
+
+      - name: Build HAP (API 26)
+        env:
+          DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+        run: |
+          cd ohosApp
+          chmod +x ./hvigorw 2>/dev/null || true
+          hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+
+      - name: Upload HAP
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legado-ohos-api26
+          path: |
+            ohosApp/entry/build/default/outputs/default/*.hap
+            ohosApp/entry/build/default/outputs/default/*.txt
+          if-no-files-found: warn
