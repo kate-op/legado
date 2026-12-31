@@ -55,7 +55,14 @@ jobs:
           assert ("'" + 'power' + 'shell.exe' + "'") not in s, 'hvigorfile patch failed'
           p.write_text(s, encoding='utf-8')
 
-          # 3) Remove 4 restricted permissions that debug provisioning profile cannot grant
+          # 3) Lower memory ceiling to fit 16GB runner with concurrent K/N link + clang
+          p = pathlib.Path('gradle.properties')
+          s = p.read_text(encoding='utf-8').replace('-Xmx9g', '-Xmx6g')
+          if 'kotlin.native.jvmArgs' not in s:
+              s += '\nkotlin.native.jvmArgs=-Xmx3g\n'
+          p.write_text(s, encoding='utf-8')
+
+          # 4) Remove 4 restricted permissions that debug provisioning profile cannot grant
           p = pathlib.Path('ohosApp/entry/src/main/module.json5')
           lines = p.read_text(encoding='utf-8').splitlines()
           drop = {
@@ -94,6 +101,16 @@ jobs:
 
       - name: Install system deps
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev jq
+
+      - name: Cache Gradle and Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: legado-ohos-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: legado-ohos-${{ runner.os }}-
 
       - uses: ErBWs/setup-ohos@v2
         with:
