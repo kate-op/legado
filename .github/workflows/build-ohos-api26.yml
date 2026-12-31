@@ -107,11 +107,22 @@ jobs:
           cat "$HOS_SDK_HOME/default/sdk-pkg.json"
           which hvigorw || true
 
-      - name: Stage KMP native libraries
+      - name: Resolve Gradle dependencies
         env:
           DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
         run: |
           chmod +x ./gradlew
+          # First configuration downloads the forked CMP plugin jar into ~/.gradle cache.
+          # It fails on the missing patched jar by design; ignore this bootstrap failure.
+          ./gradlew help -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain || true
+
+      - name: Patch CMP plugin for AGP9
+        run: bash scripts/patch-cmp-plugin-for-agp9.sh
+
+      - name: Stage KMP native libraries
+        env:
+          DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+        run: |
           ./gradlew stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer --no-daemon --console=plain
 
       - name: Build HAP (API 26)
