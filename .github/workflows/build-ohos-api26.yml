@@ -109,7 +109,7 @@ jobs:
           # Provide the compatibility symlink for the linker.
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2
           sudo ldconfig
-          ldconfig -p | grep libxml2.so.2
+          ls -l /usr/lib/x86_64-linux-gnu/libxml2.so.2
 
       - name: Cache Gradle and Kotlin/Native
         uses: actions/cache@v4
