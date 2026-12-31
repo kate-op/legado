@@ -159,6 +159,11 @@ jobs:
         run: |
           ./gradlew stageOhosNativeLibraries -PenableOhosTarget=true -PrendererBackend=fusion-renderer -PohosBuildType=debug --no-daemon --console=plain
 
+      - name: Install ohpm dependencies
+        run: |
+          cd ohosApp
+          ohpm install --all
+
       - name: Build HAP (API 26)
         env:
           DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
