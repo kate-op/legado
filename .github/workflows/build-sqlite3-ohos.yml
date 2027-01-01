@@ -2,6 +2,10 @@ name: Build libsqlite3.so for OHOS arm64
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/build-sqlite3-ohos.yml
+      - sqlite-trigger.txt
 
 jobs:
   sqlite:
